@@ -1,0 +1,11 @@
+target/
+data/
+server_storage/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.idea/
+*.iml
+.vscode/
+.DS_Store
