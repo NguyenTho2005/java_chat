@@ -171,6 +171,16 @@ class ChatServerIntegrationTest {
         assertEquals("BUSY", profile.getObject("user", User.class).status);
 
         testFileTransfer(a, b, privateChat.id, userB.id);
+        String rejectedTransferId = UUID.randomUUID().toString();
+        a.send(Packet.of(PacketType.FILE_START)
+                .put("transferId", rejectedTransferId)
+                .put("fileName", "invalid.txt")
+                .put("fileSize", 3L)
+                .put("purpose", "INVALID"));
+        Packet rejectedUpload = a.await(PacketType.FILE_PROGRESS,
+                packet -> rejectedTransferId.equals(packet.getString("transferId"))
+                        && packet.getBoolean("failed"), 5000);
+        assertTrue(rejectedUpload.getString("message").contains("không hợp lệ"));
 
         Conversation group = a.sendAwait(Packet.of(PacketType.GROUP_CREATE)
                         .put("name", "Nhóm đồ án LTM")
@@ -241,6 +251,11 @@ class ChatServerIntegrationTest {
                 .put("caption", "Tài liệu đính kèm"));
         a.sendBinary(java.util.Map.of("transferId", transferId, "offset", 0L), content);
         a.send(Packet.of(PacketType.FILE_END).put("transferId", transferId));
+
+        Packet committed = a.await(PacketType.FILE_PROGRESS,
+                packet -> transferId.equals(packet.getString("transferId"))
+                        && packet.getBoolean("complete"), 8000);
+        assertEquals(content.length, committed.getLong("received"));
 
         Packet messagePacket = b.await(PacketType.MESSAGE_NEW,
                 packet -> {

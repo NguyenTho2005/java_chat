@@ -65,7 +65,7 @@ public class RegisterPanel extends JPanel {
         UiTheme.styleTextInput(confirmField);
         add(confirmField, "h 42!");
 
-        errorLabel.setForeground(UiTheme.RED);
+        errorLabel.setForeground(UiTheme.errorText());
         errorLabel.setFont(UiTheme.FONT_SMALL);
         add(errorLabel, "growx");
 
@@ -117,7 +117,7 @@ public class RegisterPanel extends JPanel {
     }
 
     public void showSuccess(String message) {
-        errorLabel.setForeground(UiTheme.GREEN);
+        errorLabel.setForeground(UiTheme.successText());
         errorLabel.setText(message);
         setBusy(false);
     }
@@ -129,13 +129,13 @@ public class RegisterPanel extends JPanel {
     }
 
     public void reset() {
-        errorLabel.setForeground(UiTheme.RED);
+        errorLabel.setForeground(UiTheme.errorText());
         errorLabel.setText(" ");
         setBusy(false);
     }
 
     private void error(String message) {
-        errorLabel.setForeground(UiTheme.RED);
+        errorLabel.setForeground(UiTheme.errorText());
         errorLabel.setText("<html>" + message + "</html>");
     }
 }

@@ -85,7 +85,7 @@ public class CreateGroupDialog extends JDialog {
         selectedLabel.setForeground(UiTheme.muted());
         selectedLabel.setFont(UiTheme.FONT_SMALL);
         bottom.add(selectedLabel, "growx");
-        errorLabel.setForeground(UiTheme.RED);
+        errorLabel.setForeground(UiTheme.errorText());
         errorLabel.setFont(UiTheme.FONT_SMALL);
         JButton cancel = UiTheme.ghostButton("Hủy");
         cancel.addActionListener(e -> dispose());

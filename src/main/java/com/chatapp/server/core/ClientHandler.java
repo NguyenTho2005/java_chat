@@ -105,6 +105,11 @@ public class ClientHandler implements Runnable {
                 default -> sendError(packet.getRequestId(), "Loại yêu cầu không được hỗ trợ");
             }
         } catch (ServiceException e) {
+            if (packet.getType() == PacketType.FILE_START || packet.getType() == PacketType.FILE_END) {
+                send(Packet.of(PacketType.FILE_PROGRESS)
+                        .put("transferId", packet.getString("transferId"))
+                        .put("failed", true).put("message", e.getMessage()));
+            }
             sendError(packet.getRequestId(), e.getMessage());
         } catch (Exception e) {
             server.log("ERROR", "Xử lý " + packet.getType() + " thất bại: " + e.getMessage());

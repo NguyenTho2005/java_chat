@@ -91,10 +91,14 @@ public class TcpClient {
                     if (packet.getType() == PacketType.FILE_PROGRESS) {
                         UploadCallback callback = uploadCallbacks.get(packet.getString("transferId"));
                         if (callback != null) {
-                            callback.onProgress(packet.getLong("received"), packet.getLong("total"));
-                            if (packet.getLong("received") >= packet.getLong("total")) {
+                            if (packet.getBoolean("failed")) {
+                                uploadCallbacks.remove(packet.getString("transferId"));
+                                callback.onError(packet.getString("message", "Không thể gửi tệp"));
+                            } else if (packet.getBoolean("complete")) {
                                 uploadCallbacks.remove(packet.getString("transferId"));
                                 callback.onComplete();
+                            } else {
+                                callback.onProgress(packet.getLong("received"), packet.getLong("total"));
                             }
                         }
                     }
@@ -331,6 +335,15 @@ public class TcpClient {
         }
         heartbeat.shutdownNow();
         uploadExecutor.shutdownNow();
+        if (!uploadCallbacks.isEmpty()) {
+            var pendingUploads = new java.util.ArrayList<>(uploadCallbacks.values());
+            uploadCallbacks.clear();
+            if (!manualClose) {
+                for (UploadCallback callback : pendingUploads) {
+                    callback.onError("Mất kết nối khi gửi tệp");
+                }
+            }
+        }
         if (!manualClose && disconnectNotified.compareAndSet(false, true)) {
             PacketListener current = listener;
             if (current != null) current.onDisconnected(cause);

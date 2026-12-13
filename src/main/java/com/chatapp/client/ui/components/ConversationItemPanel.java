@@ -42,6 +42,7 @@ public class ConversationItemPanel extends JPanel {
         setLayout(new MigLayout("insets 9 10 9 10, fillx", "[]12[grow][]", "[]2[]"));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setPreferredSize(new Dimension(280, 76));
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
         avatarPanel = new AvatarPanel();
         add(avatarPanel, "span 1 2, w 50!, h 50!");
         nameLabel.setFont(UiTheme.FONT_BOLD);

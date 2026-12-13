@@ -22,18 +22,19 @@ import java.io.File;
 public class VoicePlayerWidget extends JPanel {
     private final File file;
     private final JButton playButton = new JButton("▶");
-    private final WaveformBar waveform = new WaveformBar();
+    private final ProgressBar progressBar;
     private final JLabel timeLabel = new JLabel();
     private final Timer timer;
     private Clip clip;
     private boolean playing;
 
-    public VoicePlayerWidget(File file, int durationSec) {
+    public VoicePlayerWidget(File file, int durationSec, boolean own) {
         this.file = file;
+        this.progressBar = new ProgressBar(own);
         setOpaque(false);
         setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
         playButton.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
-        playButton.setForeground(UiTheme.ACCENT);
+        playButton.setForeground(own ? Color.WHITE : UiTheme.accentText());
         playButton.setBackground(UiTheme.panel());
         playButton.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 6, 2, 6));
         playButton.setFocusPainted(false);
@@ -41,17 +42,17 @@ public class VoicePlayerWidget extends JPanel {
         playButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         playButton.setPreferredSize(new Dimension(30, 30));
         add(playButton);
-        waveform.setPreferredSize(new Dimension(180, 30));
-        add(waveform);
+        progressBar.setPreferredSize(new Dimension(180, 30));
+        add(progressBar);
         timeLabel.setFont(UiTheme.FONT_SMALL);
-        timeLabel.setForeground(UiTheme.muted());
+        timeLabel.setForeground(own ? Color.WHITE : UiTheme.muted());
         timeLabel.setText(DateTimeUtils.duration(durationSec));
         add(timeLabel);
         playButton.addActionListener(e -> toggle());
-        waveform.addMouseListener(new MouseAdapter() {
+        progressBar.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                seek(e.getX() / (double) Math.max(1, waveform.getWidth()));
+                seek(e.getX() / (double) Math.max(1, progressBar.getWidth()));
             }
         });
         timer = new Timer(80, e -> updateProgress());
@@ -113,7 +114,7 @@ public class VoicePlayerWidget extends JPanel {
         if (clip == null) return;
         long length = clip.getMicrosecondLength();
         long position = clip.getMicrosecondPosition();
-        waveform.setProgress(length <= 0 ? 0 : Math.min(1, position / (double) length));
+        progressBar.setProgress(length <= 0 ? 0 : Math.min(1, position / (double) length));
         timeLabel.setText(DateTimeUtils.duration((int) (position / 1_000_000)));
         if (playing && position >= length) {
             playing = false;
@@ -121,7 +122,7 @@ public class VoicePlayerWidget extends JPanel {
             clip.setFramePosition(0);
             playButton.setText("▶");
             timer.stop();
-            waveform.setProgress(0);
+            progressBar.setProgress(0);
             timeLabel.setText(DateTimeUtils.duration((int) (length / 1_000_000)));
         }
     }
@@ -135,13 +136,15 @@ public class VoicePlayerWidget extends JPanel {
         }
     }
 
-    private static class WaveformBar extends JPanel {
+    private static class ProgressBar extends JPanel {
         private double progress;
+        private final boolean own;
 
-        WaveformBar() {
+        ProgressBar(boolean own) {
+            this.own = own;
             setOpaque(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setToolTipText("Nhấn để tua tin nhắn thoại");
+            setToolTipText("Tiến trình phát • nhấn để tua");
         }
 
         void setProgress(double progress) {
@@ -154,19 +157,11 @@ public class VoicePlayerWidget extends JPanel {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int bars = 38;
-                int gap = 2;
-                double barWidth = Math.max(1.5, (getWidth() - gap * (bars - 1)) / (double) bars);
-                for (int i = 0; i < bars; i++) {
-                    double phase = Math.sin(i * 0.55) * 0.28 + Math.sin(i * 1.21) * 0.2;
-                    int height = (int) (6 + (getHeight() - 8) * (0.35 + Math.abs(phase)));
-                    height = Math.max(4, Math.min(getHeight() - 2, height));
-                    int x = (int) (i * (barWidth + gap));
-                    int y = (getHeight() - height) / 2;
-                    boolean passed = x < getWidth() * progress;
-                    g.setColor(passed ? UiTheme.ACCENT : UiTheme.alpha(UiTheme.muted(), 120));
-                    g.fillRoundRect(x, y, Math.max(1, (int) barWidth), height, 2, 2);
-                }
+                int y = (getHeight() - 6) / 2;
+                g.setColor(own ? UiTheme.alpha(Color.WHITE, 90) : UiTheme.alpha(UiTheme.muted(), 120));
+                g.fillRoundRect(0, y, getWidth(), 6, 6, 6);
+                g.setColor(own ? Color.WHITE : UiTheme.accentText());
+                g.fillRoundRect(0, y, (int) (getWidth() * progress), 6, 6, 6);
             } finally {
                 g.dispose();
             }

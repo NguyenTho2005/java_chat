@@ -11,6 +11,7 @@ import com.chatapp.client.ui.components.ConversationItemPanel;
 import com.chatapp.client.ui.components.EmojiPickerPopup;
 import com.chatapp.client.ui.components.ImageViewerDialog;
 import com.chatapp.client.ui.components.RoundedPanel;
+import com.chatapp.client.ui.components.UiIcon;
 import com.chatapp.client.ui.dialogs.AddFriendDialog;
 import com.chatapp.client.ui.dialogs.CreateGroupDialog;
 import com.chatapp.client.ui.dialogs.GroupInfoDialog;
@@ -98,6 +99,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
     private final JPanel infoDrawer = new JPanel(new BorderLayout());
     private final JPanel infoContent = new JPanel();
     private final JTextArea inputArea = new JTextArea(2, 20);
+    private JScrollPane inputScroll;
     private final JButton sendButton = UiTheme.primaryButton("Gửi");
     private final JButton micButton = new JButton("🎙");
     private final JLabel uploadStatus = new JLabel(" ");
@@ -151,7 +153,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
         this.session = session;
         client.setListener(this);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(1080, 680));
+        setMinimumSize(new Dimension(960, 640));
         setSize(1320, 820);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -163,11 +165,11 @@ public class MainChatFrame extends JFrame implements PacketListener {
         messagesScroll.getVerticalScrollBar().setUnitIncrement(18);
         messagesScroll.getViewport().setBackground(UiTheme.canvas());
 
-        messagesNav = new NavItem("💬", "Tin nhắn", () -> showMiddle("messages"));
-        contactsNav = new NavItem("👥", "Danh bạ", () -> showMiddle("contacts"));
-        activityNav = new NavItem("◉", "Hoạt động", () -> showMiddle("activity"));
-        settingsNav = new NavItem("⚙", "Cài đặt", () -> showMiddle("settings"));
-        themeNav = new NavItem(UiTheme.isDark() ? "☀" : "🌙", "Sáng/Tối", this::toggleTheme);
+        messagesNav = new NavItem("messages", "Tin nhắn", () -> showMiddle("messages"));
+        contactsNav = new NavItem("contacts", "Danh bạ", () -> showMiddle("contacts"));
+        activityNav = new NavItem("activity", "Hoạt động", () -> showMiddle("activity"));
+        settingsNav = new NavItem("settings", "Cài đặt", () -> showMiddle("settings"));
+        themeNav = new NavItem("theme", "Sáng/Tối", this::toggleTheme);
 
         buildUI();
         wireEvents();
@@ -224,7 +226,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
         navRail.add(settingsNav, "growx");
         navRail.add(Box.createVerticalStrut(2));
         navRail.add(themeNav, "growx");
-        NavItem logout = new NavItem("🚪", "Đăng xuất", this::logout);
+        NavItem logout = new NavItem("logout", "Đăng xuất", this::logout);
         logout.setDanger(true);
         navRail.add(logout, "growx");
         return navRail;
@@ -418,9 +420,13 @@ public class MainChatFrame extends JFrame implements PacketListener {
         headerActions.setOpaque(false);
         JButton search = new JButton("🔍");
         UiTheme.styleIcon(search, "Tìm trong cuộc trò chuyện");
+        search.setText("");
+        search.setIcon(new UiIcon("search", 20));
         search.addActionListener(e -> toggleChatSearch());
         JButton info = new JButton("ℹ");
         UiTheme.styleIcon(info, "Thông tin hội thoại");
+        info.setText("");
+        info.setIcon(new UiIcon("info", 20));
         info.addActionListener(e -> toggleInfoDrawer());
         headerActions.add(search);
         headerActions.add(info);
@@ -496,7 +502,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
         uploadStatus.setForeground(UiTheme.muted());
         statusRow.add(uploadStatus, "growx");
         recordLabel.setFont(UiTheme.FONT_SMALL.deriveFont(Font.BOLD));
-        recordLabel.setForeground(UiTheme.RED);
+        recordLabel.setForeground(UiTheme.errorText());
         statusRow.add(recordLabel);
         top.add(statusRow);
 
@@ -504,14 +510,17 @@ public class MainChatFrame extends JFrame implements PacketListener {
         row.setOpaque(false);
         JButton image = new JButton("🖼");
         UiTheme.styleIcon(image, "Gửi hình ảnh");
+        image.setText("");
+        image.setIcon(new UiIcon("image", 20));
         image.addActionListener(e -> chooseAttachment(true));
         JButton file = new JButton("📎");
         UiTheme.styleIcon(file, "Gửi tệp tin");
+        file.setText("");
+        file.setIcon(new UiIcon("file", 20));
         file.addActionListener(e -> chooseAttachment(false));
         JButton emoji = new JButton("😊");
         UiTheme.styleIcon(emoji, "Cảm xúc và nhãn dán");
-        EmojiPickerPopup picker = new EmojiPickerPopup(this::insertEmoji, this::sendSticker);
-        emoji.addActionListener(e -> picker.showAbove(emoji));
+        emoji.addActionListener(e -> new EmojiPickerPopup(this::insertEmoji, this::sendSticker).showAbove(emoji));
         row.add(image, "w 36!, h 36!");
         row.add(file, "w 36!, h 36!");
         row.add(emoji, "w 36!, h 36!");
@@ -523,13 +532,16 @@ public class MainChatFrame extends JFrame implements PacketListener {
         inputArea.setLineWrap(true);
         inputArea.setWrapStyleWord(true);
         inputArea.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        JScrollPane inputScroll = new JScrollPane(inputArea);
+        inputScroll = new JScrollPane(inputArea);
         inputScroll.setBorder(BorderFactory.createLineBorder(UiTheme.border(), 1, true));
         inputScroll.setPreferredSize(new Dimension(0, 52));
-        row.add(inputScroll, "growx, h 52!");
+        row.add(inputScroll, "growx, hmin 52, hmax 104");
 
         micButton.setFont(new Font("SansSerif", Font.PLAIN, 18));
         micButton.setToolTipText("Ghi tin nhắn thoại");
+        micButton.setText("");
+        micButton.setIcon(new UiIcon("microphone", 20));
+        micButton.setForeground(UiTheme.text());
         micButton.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
         micButton.setContentAreaFilled(false);
         micButton.setFocusPainted(false);
@@ -551,7 +563,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 BorderFactory.createMatteBorder(1, 0, 0, 0, UiTheme.border()),
                 BorderFactory.createEmptyBorder(4, 12, 4, 12)));
         connectionLabel.setFont(UiTheme.FONT_SMALL);
-        connectionLabel.setForeground(UiTheme.GREEN);
+        connectionLabel.setForeground(UiTheme.successText());
         statusBar.add(connectionLabel, BorderLayout.WEST);
         toastLabel.setFont(UiTheme.FONT_SMALL);
         toastLabel.setForeground(UiTheme.muted());
@@ -581,10 +593,11 @@ public class MainChatFrame extends JFrame implements PacketListener {
             }
         });
         inputArea.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { onTypingChanged(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { onTypingChanged(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { onTypingChanged(); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { inputChanged(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { inputChanged(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { inputChanged(); }
         });
+        inputChanged();
         messagesScroll.getVerticalScrollBar().addAdjustmentListener(e -> {
             if (!e.getValueIsAdjusting()) maybeLoadOlderMessages();
         });
@@ -737,24 +750,20 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 BorderFactory.createEmptyBorder(8, 8, 8, 8)));
         row.add(new JLabel(AvatarUtil.avatar(user, 40)), BorderLayout.WEST);
 
-        JPanel text = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow]", "[]2[]"));
+        JPanel text = new JPanel(new MigLayout("insets 0, fillx, wrap 1", "[grow]", "[]2[]2[]"));
         text.setOpaque(false);
         JLabel name = new JLabel(user.displayName);
         name.setFont(UiTheme.FONT_BOLD);
         name.setForeground(UiTheme.text());
         text.add(name, "growx");
-        JPanel meta = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        meta.setOpaque(false);
         JLabel username = new JLabel("@" + user.username);
         username.setFont(UiTheme.FONT_SMALL);
         username.setForeground(UiTheme.muted());
-        username.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
-        meta.add(username);
+        text.add(username, "growx");
         JLabel status = new JLabel("BUSY".equals(user.status) ? "● Đang bận" : "● Trực tuyến");
         status.setFont(UiTheme.FONT_SMALL);
-        status.setForeground(UiTheme.GREEN);
-        meta.add(status);
-        text.add(meta, "growx");
+        status.setForeground(UiTheme.successText());
+        text.add(status, "growx");
         row.add(text, BorderLayout.CENTER);
 
         String relation = user.relationStatus == null ? "NONE" : user.relationStatus;
@@ -792,8 +801,8 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 actions.add(add);
             }
         }
-        row.add(actions, BorderLayout.EAST);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+        row.add(actions, BorderLayout.SOUTH);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
     }
 
@@ -821,20 +830,25 @@ public class MainChatFrame extends JFrame implements PacketListener {
     }
 
     private JPanel incomingRow(FriendRequest request) {
-        JPanel row = new JPanel(new MigLayout("insets 8 8, fillx", "[]10[grow][]", "[]2[]"));
+        JPanel row = new JPanel(new BorderLayout(10, 4));
         row.setOpaque(false);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UiTheme.border()));
+        row.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, UiTheme.border()),
+                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
         row.add(new JLabel(AvatarUtil.avatar(request.requesterName, request.requesterAvatar,
-                request.requesterAvatarData, 42)), "span 1 2, w 42!, h 42!");
+                request.requesterAvatarData, 42)), BorderLayout.WEST);
+        JPanel text = new JPanel(new MigLayout("insets 0, wrap 1", "[grow]", "[]2[]"));
+        text.setOpaque(false);
         JLabel name = new JLabel(request.requesterName);
         name.setFont(UiTheme.FONT_BOLD);
         name.setForeground(UiTheme.text());
-        row.add(name, "growx");
+        text.add(name);
         JLabel username = new JLabel("@" + request.requesterUsername);
         username.setFont(UiTheme.FONT_SMALL);
         username.setForeground(UiTheme.muted());
-        row.add(username, "growx");
+        text.add(username);
+        row.add(text, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         actions.setOpaque(false);
         JButton accept = UiTheme.primaryButton("Chấp nhận");
@@ -847,30 +861,35 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 .put("requestId", request.id).put("accept", false)));
         actions.add(accept);
         actions.add(decline);
-        row.add(actions, "span 1 2, right");
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        row.add(actions, BorderLayout.SOUTH);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
     }
 
     private JPanel friendRow(User friend) {
-        JPanel row = new JPanel(new MigLayout("insets 8 8, fillx", "[]10[grow][]", "[]2[]"));
+        JPanel row = new JPanel(new BorderLayout(10, 0));
         row.setOpaque(false);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UiTheme.border()));
-        row.add(new JLabel(AvatarUtil.avatar(friend, 40)), "span 1 2, w 40!, h 40!");
+        row.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, UiTheme.border()),
+                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+        row.add(new JLabel(AvatarUtil.avatar(friend, 40)), BorderLayout.WEST);
+        JPanel text = new JPanel(new MigLayout("insets 0, wrap 1", "[grow]", "[]2[]2[]"));
+        text.setOpaque(false);
         JLabel name = new JLabel(friend.displayName);
         name.setFont(UiTheme.FONT_BOLD);
         name.setForeground(UiTheme.text());
-        row.add(name, "growx");
+        text.add(name);
         JLabel username = new JLabel("@" + friend.username);
         username.setFont(UiTheme.FONT_SMALL);
         username.setForeground(UiTheme.muted());
-        row.add(username, "growx");
+        text.add(username);
         JLabel status = new JLabel(friend.isOnline() ? "● Trực tuyến" : "○ Ngoại tuyến");
         status.setFont(UiTheme.FONT_SMALL);
-        status.setForeground(friend.isOnline() ? UiTheme.GREEN : UiTheme.muted());
-        row.add(status, "right");
+        status.setForeground(friend.isOnline() ? UiTheme.successText() : UiTheme.muted());
+        text.add(status);
+        row.add(text, BorderLayout.CENTER);
         MouseAdapter open = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -879,14 +898,15 @@ public class MainChatFrame extends JFrame implements PacketListener {
         };
         row.addMouseListener(open);
         for (Component component : row.getComponents()) component.addMouseListener(open);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        for (Component component : text.getComponents()) component.addMouseListener(open);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
     }
 
     private void refreshSettings() {
         settingsContent.removeAll();
         User user = session.getCurrentUser();
-        JPanel profile = new JPanel(new MigLayout("insets 14 10, fillx", "[]14[grow]", "[]2[]2[]"));
+        JPanel profile = new JPanel(new MigLayout("insets 14 10, fillx, wrap 2", "[]14[grow]", "[]2[]2[]"));
         profile.setOpaque(false);
         profile.setAlignmentX(Component.LEFT_ALIGNMENT);
         profile.add(new JLabel(AvatarUtil.avatar(user, 58)), "span 1 3, w 58!, h 58!");
@@ -900,8 +920,9 @@ public class MainChatFrame extends JFrame implements PacketListener {
         profile.add(username, "growx");
         JLabel status = new JLabel("● " + ("BUSY".equals(user.status) ? "Đang bận" : "Trực tuyến"));
         status.setFont(UiTheme.FONT_SMALL);
-        status.setForeground(UiTheme.GREEN);
+        status.setForeground(UiTheme.successText());
         profile.add(status, "growx");
+        profile.setMaximumSize(new Dimension(Integer.MAX_VALUE, profile.getPreferredSize().height));
         settingsContent.add(profile);
         settingsContent.add(settingsButton("👤  Chỉnh sửa hồ sơ", this::openProfile));
         settingsContent.add(settingsButton("🌓  Chuyển giao diện sáng/tối", this::toggleTheme));
@@ -912,6 +933,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
         connection.add(infoLine("Máy chủ", client.getHost() + ":" + client.getPort()));
         connection.add(infoLine("Giao thức", "TCP • Length-prefixed framing"));
         connection.add(infoLine("Phiên bản", Constants.APP_VERSION));
+        connection.setMaximumSize(new Dimension(Integer.MAX_VALUE, connection.getPreferredSize().height));
         settingsContent.add(connection);
         settingsContent.add(sectionTitle("Tài khoản"));
         settingsContent.add(settingsButton("🚪  Đăng xuất", this::logout));
@@ -1008,12 +1030,12 @@ public class MainChatFrame extends JFrame implements PacketListener {
         String typing = session.typingText(currentConversation.id);
         if (!typing.isEmpty()) {
             chatStatus.setText(typing);
-            chatStatus.setForeground(UiTheme.ACCENT);
+            chatStatus.setForeground(UiTheme.accentText());
             return;
         }
         chatStatus.setText(currentConversation.statusText());
         boolean online = !currentConversation.isGroup() && "ONLINE".equals(currentConversation.otherStatus);
-        chatStatus.setForeground(online ? UiTheme.GREEN : UiTheme.muted());
+        chatStatus.setForeground(online ? UiTheme.successText() : UiTheme.muted());
     }
 
     private void renderMessages(boolean forceScroll) {
@@ -1137,6 +1159,17 @@ public class MainChatFrame extends JFrame implements PacketListener {
         sendTyping(false);
     }
 
+    private void inputChanged() {
+        sendButton.setEnabled(!inputArea.getText().trim().isEmpty());
+        if (inputScroll != null) {
+            int lines = Math.max(2, inputArea.getLineCount());
+            int height = Math.min(104, 18 + lines * inputArea.getFontMetrics(inputArea.getFont()).getHeight());
+            inputScroll.setPreferredSize(new Dimension(0, Math.max(52, height)));
+            inputWrapper.revalidate();
+        }
+        onTypingChanged();
+    }
+
     private void sendSticker(String stickerId) {
         if (currentConversation == null) return;
         Packet packet = Packet.of(PacketType.MESSAGE_SEND)
@@ -1207,16 +1240,20 @@ public class MainChatFrame extends JFrame implements PacketListener {
                     @Override
                     public void onProgress(long sent, long total) {
                         int percent = (int) (sent * 100 / Math.max(1, total));
-                        SwingUtilities.invokeLater(() -> uploadStatus.setText("Đang gửi "
-                                + file.getName() + " • " + percent + "%"));
+                        SwingUtilities.invokeLater(() -> uploadStatus.setText(percent >= 100
+                                ? "Đang hoàn tất " + file.getName() + "..."
+                                : "Đang gửi " + file.getName() + " • " + percent + "%"));
                     }
 
                     @Override
                     public void onComplete() {
                         SwingUtilities.invokeLater(() -> {
-                            uploadStatus.setForeground(UiTheme.GREEN);
+                            uploadStatus.setForeground(UiTheme.successText());
                             uploadStatus.setText("Đã gửi " + file.getName());
-                            Timer timer = new Timer(3000, e -> uploadStatus.setText(" "));
+                            Timer timer = new Timer(2500, e -> {
+                                if (uploadStatus.getText().equals("Đã gửi " + file.getName()))
+                                    uploadStatus.setText(" ");
+                            });
                             timer.setRepeats(false);
                             timer.start();
                         });
@@ -1225,7 +1262,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
                     @Override
                     public void onError(String message) {
                         SwingUtilities.invokeLater(() -> {
-                            uploadStatus.setForeground(UiTheme.RED);
+                            uploadStatus.setForeground(UiTheme.errorText());
                             uploadStatus.setText(message);
                             JOptionPane.showMessageDialog(MainChatFrame.this, message,
                                     "Không thể gửi tệp", JOptionPane.ERROR_MESSAGE);
@@ -1253,8 +1290,9 @@ public class MainChatFrame extends JFrame implements PacketListener {
             recordingConversationId = currentConversation.id;
             recorder = new AudioRecorderUtil();
             recorder.start(recordingFile);
-            micButton.setText("⏹");
-            micButton.setForeground(UiTheme.RED);
+            micButton.setText("■");
+            micButton.setIcon(null);
+            micButton.setForeground(UiTheme.errorText());
             recordLabel.setText("● 0:00");
             recordingTimer = new Timer(300, e -> {
                 int elapsed = recorder == null ? 0 : recorder.elapsedSeconds();
@@ -1295,7 +1333,8 @@ public class MainChatFrame extends JFrame implements PacketListener {
     }
 
     private void resetRecordingUi() {
-        micButton.setText("🎙");
+        micButton.setText("");
+        micButton.setIcon(new UiIcon("microphone", 20));
         micButton.setForeground(UiTheme.text());
         recordLabel.setText(" ");
         if (recordingTimer != null) recordingTimer.stop();
@@ -1362,7 +1401,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
         JLabel status = new JLabel(conversation.statusText());
         status.setFont(UiTheme.FONT_SMALL);
         status.setForeground(conversation.isGroup() ? UiTheme.muted()
-                : ("ONLINE".equals(conversation.otherStatus) ? UiTheme.GREEN : UiTheme.muted()));
+                : ("ONLINE".equals(conversation.otherStatus) ? UiTheme.successText() : UiTheme.muted()));
         top.add(status, "center");
         if (conversation.isGroup()) {
             JButton manage = UiTheme.ghostButton("Quản lý nhóm");
@@ -1395,7 +1434,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 if (conversation.adminIds.contains(member.id)) {
                     JLabel role = new JLabel("QTV");
                     role.setFont(new Font("SansSerif", Font.BOLD, 9));
-                    role.setForeground(UiTheme.ACCENT);
+                    role.setForeground(UiTheme.accentText());
                     row.add(role);
                 }
                 infoContent.add(row);
@@ -1557,7 +1596,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
             @Override
             public void onComplete(File file) {
                 SwingUtilities.invokeLater(() -> {
-                    uploadStatus.setForeground(UiTheme.GREEN);
+                    uploadStatus.setForeground(UiTheme.successText());
                     uploadStatus.setText(saveToDownloads ? "Đã lưu: " + file.getAbsolutePath() : "Đã tải xong");
                 });
             }
@@ -1566,7 +1605,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
             public void onError(String error) {
                 SwingUtilities.invokeLater(() -> {
                     failedDownloads.add(attachment.id);
-                    uploadStatus.setForeground(UiTheme.RED);
+                    uploadStatus.setForeground(UiTheme.errorText());
                     uploadStatus.setText(error);
                     showToast(error, true);
                 });
@@ -1576,7 +1615,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
 
     private void toggleTheme() {
         UiTheme.toggle(this);
-        themeNav.setIcon(UiTheme.isDark() ? "☀" : "🌙");
+        themeNav.setIcon("theme");
         navRail.setBackground(UiTheme.sidebar());
         middleHost.setBackground(UiTheme.panel());
         conversationList.setBackground(UiTheme.panel());
@@ -1600,7 +1639,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
 
     private void showToast(String message, boolean error) {
         toastLabel.setText(message);
-        toastLabel.setForeground(error ? UiTheme.RED : UiTheme.muted());
+        toastLabel.setForeground(error ? UiTheme.errorText() : UiTheme.muted());
         if (toastTimer != null) toastTimer.stop();
         toastTimer = new Timer(4500, e -> toastLabel.setText(" "));
         toastTimer.setRepeats(false);
@@ -1891,6 +1930,7 @@ public class MainChatFrame extends JFrame implements PacketListener {
             if (saveToDownloads) {
                 showToast("Đã lưu tệp vào " + file.getAbsolutePath(), false);
             }
+            if (uploadStatus.getText().startsWith("Đang tải tệp")) uploadStatus.setText(" ");
             if (currentConversation != null) renderMessages(false);
         });
     }
@@ -1972,10 +2012,16 @@ public class MainChatFrame extends JFrame implements PacketListener {
         NavItem(String icon, String text, Runnable action) {
             this.action = action;
             setOpaque(false);
+            setBackground(UiTheme.sidebar());
             setLayout(new MigLayout("insets 6 2 6 2, fillx, wrap 1, alignx center", "[grow]", "[]1[]"));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            iconLabel.setText(icon);
-            iconLabel.setFont(new Font("SansSerif", Font.PLAIN, 20));
+            setFocusable(true);
+            getInputMap(WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "open");
+            getInputMap(WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "open");
+            getActionMap().put("open", new javax.swing.AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent event) { NavItem.this.action.run(); }
+            });
+            iconLabel.setIcon(new UiIcon(icon, 22));
             iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
             textLabel.setText(text);
             textLabel.setFont(new Font("SansSerif", Font.PLAIN, 9));
@@ -2004,24 +2050,25 @@ public class MainChatFrame extends JFrame implements PacketListener {
             iconLabel.addMouseListener(listener);
             textLabel.addMouseListener(listener);
             setToolTipText(text);
+            getAccessibleContext().setAccessibleName(text);
             setActive(false);
         }
 
         void setActive(boolean active) {
             this.active = active;
-            iconLabel.setForeground(active ? UiTheme.ACCENT : UiTheme.muted());
-            textLabel.setForeground(active ? UiTheme.ACCENT : UiTheme.muted());
+            iconLabel.setForeground(active ? UiTheme.accentText() : UiTheme.muted());
+            textLabel.setForeground(active ? UiTheme.accentText() : UiTheme.muted());
             repaint();
         }
 
         void setDanger(boolean danger) {
             this.danger = danger;
-            iconLabel.setForeground(danger ? UiTheme.RED : UiTheme.muted());
-            textLabel.setForeground(danger ? UiTheme.RED : UiTheme.muted());
+            iconLabel.setForeground(danger ? UiTheme.errorText() : UiTheme.muted());
+            textLabel.setForeground(danger ? UiTheme.errorText() : UiTheme.muted());
         }
 
         void setIcon(String icon) {
-            iconLabel.setText(icon);
+            iconLabel.setIcon(new UiIcon(icon, 22));
         }
 
         void setBadge(int count) {
@@ -2042,6 +2089,11 @@ public class MainChatFrame extends JFrame implements PacketListener {
                 } else if (getBackground() != null) {
                     g.setColor(getBackground());
                     g.fillRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 12, 12);
+                }
+                if (isFocusOwner()) {
+                    g.setColor(UiTheme.ACCENT);
+                    g.setStroke(new java.awt.BasicStroke(2));
+                    g.drawRoundRect(2, 2, getWidth() - 5, getHeight() - 5, 12, 12);
                 }
                 if (badge > 0) {
                     String text = badge > 9 ? "9+" : String.valueOf(badge);

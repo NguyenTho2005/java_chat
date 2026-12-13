@@ -96,7 +96,7 @@ public class GroupInfoDialog extends JDialog {
         card.add(scroll, BorderLayout.CENTER);
 
         JButton leave = UiTheme.ghostButton("Rời khỏi nhóm");
-        leave.setForeground(UiTheme.RED);
+        leave.setForeground(UiTheme.errorText());
         leave.addActionListener(e -> {
             int result = JOptionPane.showConfirmDialog(this, "Bạn chắc chắn muốn rời khỏi nhóm này?",
                     "Rời nhóm", JOptionPane.YES_NO_OPTION);
@@ -150,12 +150,12 @@ public class GroupInfoDialog extends JDialog {
             row.add(name, "growx");
             JLabel role = new JLabel(conversation.adminIds.contains(member.id) ? "Quản trị viên" : "Thành viên");
             role.setFont(UiTheme.FONT_SMALL);
-            role.setForeground(conversation.adminIds.contains(member.id) ? UiTheme.ACCENT : UiTheme.muted());
+            role.setForeground(conversation.adminIds.contains(member.id) ? UiTheme.accentText() : UiTheme.muted());
             row.add(role, "right");
             if (admin && member.id != currentUser.id) {
                 JButton kick = new JButton("Xóa");
                 kick.setFont(UiTheme.FONT_SMALL);
-                kick.setForeground(UiTheme.RED);
+                kick.setForeground(UiTheme.errorText());
                 kick.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
                 kick.setContentAreaFilled(false);
                 kick.setFocusPainted(false);
@@ -172,7 +172,7 @@ public class GroupInfoDialog extends JDialog {
             }
             JLabel status = new JLabel(member.isOnline() ? "● Trực tuyến" : "○ Ngoại tuyến");
             status.setFont(UiTheme.FONT_SMALL);
-            status.setForeground(member.isOnline() ? UiTheme.GREEN : UiTheme.muted());
+            status.setForeground(member.isOnline() ? UiTheme.successText() : UiTheme.muted());
             row.add(status, "skip 2, growx");
             membersPanel.add(row);
         }

@@ -143,6 +143,10 @@ public class FileTransferService {
                 handler.setUser(updated);
                 authService.broadcastProfile(updated);
                 handler.send(Packet.of(PacketType.PROFILE_UPDATED).put("user", updated));
+                handler.send(Packet.of(PacketType.FILE_PROGRESS)
+                        .put("transferId", transferId).put("received", session.size)
+                        .put("total", session.size).put("direction", "UPLOAD")
+                        .put("complete", true));
                 handler.getServer().log("FILE", "Cập nhật ảnh đại diện cho " + user.username);
             } else {
                 Path target = Constants.fileStorage().resolve(FileUtils.uniqueStorageName(session.fileName));
@@ -157,7 +161,8 @@ public class FileTransferService {
                         session.caption, session.replyToId > 0 ? session.replyToId : null, attachment);
                 handler.send(Packet.of(PacketType.FILE_PROGRESS)
                         .put("transferId", transferId).put("received", session.size)
-                        .put("total", session.size).put("direction", "UPLOAD"));
+                        .put("total", session.size).put("direction", "UPLOAD")
+                        .put("complete", true));
                 handler.getServer().log("FILE", "Đã lưu " + session.fileName + " từ "
                         + handler.getUser().username);
             }
@@ -242,6 +247,9 @@ public class FileTransferService {
         } catch (IOException ignored) {
         }
         cleanupFile(session.temp);
+        handler.send(Packet.of(PacketType.FILE_PROGRESS)
+                .put("transferId", session.transferId)
+                .put("failed", true).put("message", message));
         handler.send(Packet.of(PacketType.ERROR).put("message", message));
         handler.getServer().log("ERROR", message);
     }

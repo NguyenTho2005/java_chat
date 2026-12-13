@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 public class TcpServer {
@@ -109,7 +110,15 @@ public class TcpServer {
         }
         connections.closeAll();
         if (heartbeatMonitor != null) heartbeatMonitor.stop();
-        if (clientPool != null) clientPool.shutdownNow();
+        if (clientPool != null) {
+            clientPool.shutdownNow();
+            try {
+                if (!clientPool.awaitTermination(3, TimeUnit.SECONDS))
+                    log("WARN", "Luồng client chưa dừng sau 3 giây");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         log("INFO", "Máy chủ đã dừng");
     }
 

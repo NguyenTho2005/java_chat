@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
+import javax.swing.JTextArea;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
@@ -39,6 +40,11 @@ import java.util.List;
 import java.util.Map;
 
 public class ChatBubblePanel extends JPanel {
+    @Override
+    public Dimension getMaximumSize() {
+        return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+    }
+
     public interface Actions {
         void reply(Message message);
 
@@ -97,7 +103,7 @@ public class ChatBubblePanel extends JPanel {
         this.audioFile = audioFile;
         this.actions = actions;
         setOpaque(false);
-        setLayout(new MigLayout("insets 1 14 1 14, fillx", "[]8[grow]", "[]"));
+        setLayout(new MigLayout("insets 1 14 1 14", "[]8[]", "[]"));
         if ("SYSTEM".equals(message.msgType)) {
             buildSystem();
             return;
@@ -124,7 +130,7 @@ public class ChatBubblePanel extends JPanel {
         container.add(Box.createVerticalStrut(1));
 
         bubble.setOpaque(false);
-        bubble.setLayout(new MigLayout("insets 10 13 8 13, fillx, wrap 1", "[grow,fill]", "[]"));
+        bubble.setLayout(new MigLayout("insets 10 13 8 13, wrap 1", "[]", "[]"));
         bubble.setAlignmentX(own ? Component.RIGHT_ALIGNMENT : Component.LEFT_ALIGNMENT);
         buildBubble();
         container.add(bubble);
@@ -132,7 +138,7 @@ public class ChatBubblePanel extends JPanel {
         buildReactions();
         buildReceipts();
 
-        add(container, own ? "pushx, right, top" : "left, top");
+        add(container, own ? "pushx, alignx right, top" : "left, top");
         installHover(this);
         for (Component child : getComponents()) installHover(child);
     }
@@ -149,7 +155,7 @@ public class ChatBubblePanel extends JPanel {
         if (!own && !grouped && sender != null) {
             JLabel name = new JLabel(sender.displayName);
             name.setFont(UiTheme.FONT_SMALL.deriveFont(Font.BOLD));
-            name.setForeground(UiTheme.ACCENT);
+            name.setForeground(UiTheme.accentText());
             bubble.add(name);
         }
         if (message.recalled) {
@@ -200,12 +206,25 @@ public class ChatBubblePanel extends JPanel {
         addFooter();
     }
 
-    private JLabel textLabel(String text, boolean own, int width) {
-        JLabel label = new JLabel("<html><div style='width:" + width + "px'>"
-                + escape(text == null ? "" : text).replace("\n", "<br>") + "</div></html>");
-        label.setFont(UiTheme.FONT);
-        label.setForeground(own ? Color.WHITE : UiTheme.text());
-        return label;
+    private JComponent textLabel(String text, boolean own, int width) {
+        String value = text == null ? "" : text;
+        JTextArea area = new JTextArea(value);
+        area.setFont(UiTheme.FONT);
+        area.setForeground(own ? Color.WHITE : UiTheme.text());
+        area.setOpaque(false);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setBorder(null);
+        int naturalWidth = 0;
+        for (String line : value.split("\n", -1)) {
+            naturalWidth = Math.max(naturalWidth, area.getFontMetrics(area.getFont()).stringWidth(line));
+        }
+        int targetWidth = Math.max(12, Math.min(width, naturalWidth + 4));
+        area.setSize(targetWidth, Short.MAX_VALUE);
+        int height = area.getPreferredSize().height;
+        area.setPreferredSize(new Dimension(targetWidth, Math.max(18, height)));
+        return area;
     }
 
     private JComponent buildImage(Attachment attachment) {
@@ -293,12 +312,12 @@ public class ChatBubblePanel extends JPanel {
         if (audioFile != null && audioFile.exists()) {
             JPanel wrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
             wrap.setOpaque(false);
-            wrap.add(new VoicePlayerWidget(audioFile, attachment.durationSec));
+            wrap.add(new VoicePlayerWidget(audioFile, attachment.durationSec, own));
             return wrap;
         }
         JButton download = new JButton("▶  Tải tin nhắn thoại (" + DateTimeUtils.duration(attachment.durationSec) + ")");
         download.setFont(UiTheme.FONT_SMALL);
-        download.setForeground(own ? Color.WHITE : UiTheme.ACCENT);
+        download.setForeground(own ? Color.WHITE : UiTheme.accentText());
         download.setBackground(own ? new Color(255, 255, 255, 25) : UiTheme.panel());
         download.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
         download.setFocusPainted(false);
@@ -398,7 +417,7 @@ public class ChatBubblePanel extends JPanel {
             JButton pill = new JButton(emoji + " " + entry.getValue().size());
             boolean mine = currentUser != null && entry.getValue().contains(currentUser.id);
             pill.setFont(UiTheme.FONT_SMALL);
-            pill.setForeground(mine ? UiTheme.ACCENT : UiTheme.muted());
+            pill.setForeground(mine ? UiTheme.accentText() : UiTheme.muted());
             pill.setBackground(mine ? UiTheme.selected() : UiTheme.panel());
             pill.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(mine ? UiTheme.ACCENT : UiTheme.border(), 1, true),

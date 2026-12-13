@@ -50,7 +50,7 @@ public class LoginFrame extends JFrame implements PacketListener {
     private final JPasswordField passwordField = new JPasswordField();
     private final JLabel statusLabel = new JLabel(" ");
     private final JButton loginButton = UiTheme.primaryButton("Đăng nhập");
-    private final JButton themeButton = new JButton("🌙");
+    private final JButton themeButton = new JButton(UiTheme.isDark() ? "Chế độ sáng" : "Chế độ tối");
     private RegisterPanel registerPanel;
     private TcpClient client = new TcpClient();
     private boolean busy;
@@ -111,7 +111,7 @@ public class LoginFrame extends JFrame implements PacketListener {
         JLabel logo = new JLabel("Z");
         logo.setOpaque(true);
         logo.setBackground(Color.WHITE);
-        logo.setForeground(UiTheme.ACCENT);
+        logo.setForeground(UiTheme.accentText());
         logo.setFont(new Font("SansSerif", Font.BOLD, 36));
         logo.setHorizontalAlignment(JLabel.CENTER);
         logo.setPreferredSize(new Dimension(62, 62));
@@ -164,29 +164,33 @@ public class LoginFrame extends JFrame implements PacketListener {
         card.setLayout(new BorderLayout());
         card.setBorder(BorderFactory.createEmptyBorder(18, 28, 24, 28));
 
-        JPanel top = new JPanel(new MigLayout("insets 0, fillx", "[grow][]", "[]"));
+        JPanel top = new JPanel(new BorderLayout(8, 0));
         top.setOpaque(false);
+        JPanel serverFields = new JPanel(new MigLayout("insets 0", "[]8[]4[]4[]", "[]"));
+        serverFields.setOpaque(false);
         JLabel serverLabel = new JLabel("Máy chủ TCP");
         serverLabel.setFont(UiTheme.FONT_BOLD);
         serverLabel.setForeground(UiTheme.muted());
-        top.add(serverLabel, "split 4");
+        serverFields.add(serverLabel);
         hostField.setPreferredSize(new Dimension(130, 34));
         portField.setPreferredSize(new Dimension(64, 34));
         UiTheme.styleTextInput(hostField);
         UiTheme.styleTextInput(portField);
         hostField.setToolTipText("Địa chỉ IP hoặc hostname của máy chủ");
         portField.setToolTipText("Cổng máy chủ (mặc định 8888)");
-        top.add(hostField, "w 130!, h 34!");
+        serverFields.add(hostField, "w 130!, h 34!");
         JLabel colon = new JLabel(":");
         colon.setForeground(UiTheme.muted());
-        top.add(colon);
-        top.add(portField, "w 64!, h 34!");
-        UiTheme.styleIcon(themeButton, "Chuyển giao diện sáng/tối");
+        serverFields.add(colon);
+        serverFields.add(portField, "w 64!, h 34!");
+        top.add(serverFields, BorderLayout.WEST);
+        UiTheme.styleGhost(themeButton);
+        themeButton.setToolTipText("Chuyển giao diện sáng/tối");
         themeButton.addActionListener(e -> {
             UiTheme.toggle(this);
-            themeButton.setText(UiTheme.isDark() ? "☀" : "🌙");
+            themeButton.setText(UiTheme.isDark() ? "Chế độ sáng" : "Chế độ tối");
         });
-        top.add(themeButton, "pushx, right");
+        top.add(themeButton, BorderLayout.EAST);
         card.add(top, BorderLayout.NORTH);
 
         cardPanel.setOpaque(false);
@@ -225,7 +229,7 @@ public class LoginFrame extends JFrame implements PacketListener {
         panel.add(passwordField, "h 44!");
 
         statusLabel.setFont(UiTheme.FONT_SMALL);
-        statusLabel.setForeground(UiTheme.RED);
+        statusLabel.setForeground(UiTheme.errorText());
         panel.add(statusLabel, "growx");
 
         loginButton.addActionListener(e -> login());
@@ -258,7 +262,7 @@ public class LoginFrame extends JFrame implements PacketListener {
 
     private JLabel linkLabel(String text) {
         JLabel label = new JLabel(text);
-        label.setForeground(UiTheme.ACCENT);
+        label.setForeground(UiTheme.accentText());
         label.setFont(UiTheme.FONT_BOLD);
         label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return label;
@@ -297,12 +301,12 @@ public class LoginFrame extends JFrame implements PacketListener {
             port = Integer.parseInt(portField.getText().trim());
             if (port < 1 || port > 65535) throw new NumberFormatException();
         } catch (NumberFormatException e) {
-            statusLabel.setForeground(UiTheme.RED);
+            statusLabel.setForeground(UiTheme.errorText());
             statusLabel.setText("Cổng máy chủ không hợp lệ");
             return false;
         }
         if (host.isBlank()) {
-            statusLabel.setForeground(UiTheme.RED);
+            statusLabel.setForeground(UiTheme.errorText());
             statusLabel.setText("Vui lòng nhập địa chỉ máy chủ");
             return false;
         }
@@ -327,7 +331,7 @@ public class LoginFrame extends JFrame implements PacketListener {
                     busy = false;
                     loginButton.setEnabled(true);
                     loginButton.setText("Đăng nhập");
-                    statusLabel.setForeground(UiTheme.GREEN);
+                    statusLabel.setForeground(UiTheme.successText());
                     statusLabel.setText("Đã kết nối máy chủ");
                     login();
                 } catch (Exception e) {
@@ -337,7 +341,7 @@ public class LoginFrame extends JFrame implements PacketListener {
                     portField.setEnabled(true);
                     loginButton.setEnabled(true);
                     loginButton.setText("Đăng nhập");
-                    statusLabel.setForeground(UiTheme.RED);
+                    statusLabel.setForeground(UiTheme.errorText());
                     Throwable cause = e.getCause() == null ? e : e.getCause();
                     statusLabel.setText("Không thể kết nối: " + cause.getMessage());
                 }
@@ -362,7 +366,7 @@ public class LoginFrame extends JFrame implements PacketListener {
                     usernameField.setText(username);
                     javax.swing.Timer timer = new javax.swing.Timer(1100, e -> {
                         cards.show(cardPanel, "login");
-                        statusLabel.setForeground(UiTheme.GREEN);
+                        statusLabel.setForeground(UiTheme.successText());
                         statusLabel.setText("Đăng ký thành công, hãy đăng nhập");
                         passwordField.requestFocusInWindow();
                     });
@@ -376,7 +380,7 @@ public class LoginFrame extends JFrame implements PacketListener {
                 loginButton.setEnabled(true);
                 loginButton.setText("Đăng nhập");
                 registerPanel.setBusy(false);
-                statusLabel.setForeground(UiTheme.RED);
+                statusLabel.setForeground(UiTheme.errorText());
                 statusLabel.setText(packet.getString("message", "Đã xảy ra lỗi"));
                 registerPanel.showError(packet.getString("message", "Đã xảy ra lỗi"));
             }
@@ -388,7 +392,7 @@ public class LoginFrame extends JFrame implements PacketListener {
             busy = false;
             loginButton.setEnabled(true);
             loginButton.setText("Đăng nhập");
-            statusLabel.setForeground(UiTheme.RED);
+            statusLabel.setForeground(UiTheme.errorText());
             statusLabel.setText(packet.getString("message", "Đăng nhập thất bại"));
             return;
         }
@@ -414,7 +418,7 @@ public class LoginFrame extends JFrame implements PacketListener {
             portField.setEnabled(true);
             loginButton.setEnabled(true);
             loginButton.setText("Đăng nhập");
-            statusLabel.setForeground(UiTheme.RED);
+            statusLabel.setForeground(UiTheme.errorText());
             statusLabel.setText(cause == null ? "Mất kết nối máy chủ" : cause.getMessage());
         });
     }

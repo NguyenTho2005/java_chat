@@ -9,6 +9,13 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
+import javax.swing.JScrollPane;
+import javax.swing.border.Border;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.border.MatteBorder;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
@@ -18,8 +25,8 @@ import java.util.prefs.Preferences;
 public final class UiTheme {
     private static boolean dark;
     private static final Preferences PREFS = Preferences.userNodeForPackage(UiTheme.class);
-    public static final Color ACCENT = new Color(0x0068FF);
-    public static final Color ACCENT_LIGHT = new Color(0x2F8CFF);
+    public static final Color ACCENT = new Color(0x2563EB);
+    public static final Color ACCENT_LIGHT = new Color(0x3B82F6);
     public static final Color GREEN = new Color(0x22C55E);
     public static final Color RED = new Color(0xEF4444);
     public static final Color AMBER = new Color(0xF59E0B);
@@ -37,6 +44,7 @@ public final class UiTheme {
     }
 
     public static void apply(boolean darkMode) {
+        boolean oldMode = dark;
         dark = darkMode;
         try {
             UIManager.setLookAndFeel(dark ? new FlatDarkLaf() : new FlatLightLaf());
@@ -70,6 +78,9 @@ public final class UiTheme {
         for (Window window : Window.getWindows()) {
             if (window == null) continue;
             javax.swing.SwingUtilities.updateComponentTreeUI(window);
+            if (oldMode != darkMode) refreshTree(window, oldMode);
+            window.invalidate();
+            window.validate();
             window.repaint();
         }
         PREFS.putBoolean("dark", dark);
@@ -85,51 +96,135 @@ public final class UiTheme {
     }
 
     public static Color panel() {
-        return dark ? new Color(0x1E1F22) : Color.WHITE;
+        return dark ? new Color(0x182235) : Color.WHITE;
     }
 
     public static Color sidebar() {
-        return dark ? new Color(0x18191C) : new Color(0xF7F8FA);
+        return dark ? new Color(0x152034) : new Color(0xF8FAFC);
     }
 
     public static Color canvas() {
-        return dark ? new Color(0x141517) : new Color(0xF4F6F9);
+        return dark ? new Color(0x0F172A) : new Color(0xF5F7FB);
     }
 
     public static Color input() {
-        return dark ? new Color(0x26282C) : new Color(0xF0F2F5);
+        return dark ? new Color(0x202C40) : new Color(0xF1F5F9);
     }
 
     public static Color bubbleOther() {
-        return dark ? new Color(0x2A2D32) : new Color(0xEEF1F5);
+        return dark ? new Color(0x263449) : new Color(0xE9EEF5);
     }
 
     public static Color text() {
-        return dark ? new Color(0xE9EBEF) : new Color(0x14171C);
+        return dark ? new Color(0xF1F5F9) : new Color(0x0F172A);
     }
 
     public static Color muted() {
-        return dark ? new Color(0x9AA0A9) : new Color(0x6B7280);
+        return dark ? new Color(0x94A3B8) : new Color(0x64748B);
     }
 
     public static Color border() {
-        return dark ? new Color(0x303238) : new Color(0xE4E7EC);
+        return dark ? new Color(0x334155) : new Color(0xE2E8F0);
     }
 
     public static Color hover() {
-        return dark ? new Color(0x26292E) : new Color(0xEDF1F7);
+        return dark ? new Color(0x243249) : new Color(0xEFF6FF);
     }
 
     public static Color selected() {
-        return dark ? new Color(0x1D3557) : new Color(0xE7F0FF);
+        return dark ? new Color(0x1E3A5F) : new Color(0xDBEAFE);
     }
 
     public static Color bubbleSelfStart() {
-        return dark ? new Color(0x0B63D8) : new Color(0x0068FF);
+        return dark ? new Color(0x2563EB) : new Color(0x2563EB);
     }
 
     public static Color bubbleSelfEnd() {
-        return dark ? new Color(0x2D8CF0) : new Color(0x2F8CFF);
+        return dark ? new Color(0x2563EB) : new Color(0x2563EB);
+    }
+
+    public static Color successText() {
+        return dark ? new Color(0x4ADE80) : new Color(0x15803D);
+    }
+
+    public static Color errorText() {
+        return dark ? new Color(0xF87171) : new Color(0xB91C1C);
+    }
+
+    public static Color accentText() {
+        return dark ? new Color(0x93C5FD) : new Color(0x1D4ED8);
+    }
+
+    static void refreshTree(Component component, boolean oldMode) {
+        Color background = translate(component.getBackground(), oldMode);
+        Color foreground = translate(component.getForeground(), oldMode);
+        if (background != null) component.setBackground(background);
+        if (foreground != null && !Color.WHITE.equals(component.getForeground())) {
+            component.setForeground(foreground);
+        }
+        if (component instanceof javax.swing.text.JTextComponent textComponent) {
+            textComponent.setCaretColor(text());
+            textComponent.setSelectionColor(selected());
+            textComponent.setSelectedTextColor(text());
+        }
+        if (component instanceof JComponent swingComponent) {
+            swingComponent.setBorder(translateBorder(swingComponent.getBorder(), oldMode));
+            if (component instanceof JScrollPane scroll) {
+                scroll.getViewport().setBackground(translate(scroll.getViewport().getBackground(), oldMode));
+            }
+            if (component instanceof com.chatapp.client.ui.components.RoundedPanel rounded) {
+                rounded.setFill(translate(rounded.getFill(), oldMode));
+                rounded.setBorderColor(translate(rounded.getBorderColor(), oldMode));
+            }
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) refreshTree(child, oldMode);
+        }
+    }
+
+    private static Border translateBorder(Border border, boolean oldMode) {
+        if (border instanceof CompoundBorder compound) {
+            return BorderFactory.createCompoundBorder(
+                    translateBorder(compound.getOutsideBorder(), oldMode),
+                    translateBorder(compound.getInsideBorder(), oldMode));
+        }
+        if (border instanceof MatteBorder matte) {
+            var insets = matte.getBorderInsets();
+            if (matte.getMatteColor() != null) return BorderFactory.createMatteBorder(
+                    insets.top, insets.left, insets.bottom, insets.right,
+                    translate(matte.getMatteColor(), oldMode));
+        }
+        if (border instanceof LineBorder line) {
+            return BorderFactory.createLineBorder(translate(line.getLineColor(), oldMode),
+                    line.getThickness(), line.getRoundedCorners());
+        }
+        return border;
+    }
+
+    private static Color translate(Color color, boolean oldMode) {
+        if (color == null) return null;
+        int value = color.getRGB() & 0xFFFFFF;
+        int[][] pairs = oldMode ? new int[][] {
+                {0x182235, 0xFFFFFF}, {0x152034, 0xF8FAFC},
+                {0x0F172A, 0xF5F7FB}, {0x202C40, 0xF1F5F9},
+                {0x263449, 0xE9EEF5}, {0xF1F5F9, 0x0F172A},
+                {0x94A3B8, 0x64748B}, {0x334155, 0xE2E8F0},
+                {0x243249, 0xEFF6FF}, {0x1E3A5F, 0xDBEAFE},
+                {0x4ADE80, 0x15803D}, {0xF87171, 0xB91C1C},
+                {0x93C5FD, 0x1D4ED8}
+        } : new int[][] {
+                {0xFFFFFF, 0x182235}, {0xF8FAFC, 0x152034},
+                {0xF5F7FB, 0x0F172A}, {0xF1F5F9, 0x202C40},
+                {0xE9EEF5, 0x263449}, {0x0F172A, 0xF1F5F9},
+                {0x64748B, 0x94A3B8}, {0xE2E8F0, 0x334155},
+                {0xEFF6FF, 0x243249}, {0xDBEAFE, 0x1E3A5F},
+                {0x15803D, 0x4ADE80}, {0xB91C1C, 0xF87171},
+                {0x1D4ED8, 0x93C5FD}
+        };
+        for (int[] pair : pairs) {
+            if (value == pair[0]) return new Color((color.getAlpha() << 24) | pair[1], true);
+        }
+        return color;
     }
 
     public static Color alpha(Color color, int alpha) {
@@ -160,7 +255,7 @@ public final class UiTheme {
         button.setForeground(Color.WHITE);
         button.setBackground(ACCENT);
         button.setBorder(BorderFactory.createEmptyBorder(9, 18, 9, 18));
-        button.setFocusPainted(false);
+        button.setFocusPainted(true);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.putClientProperty("JButton.buttonType", "roundRect");
     }
@@ -172,7 +267,7 @@ public final class UiTheme {
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(border(), 1, true),
                 BorderFactory.createEmptyBorder(8, 14, 8, 14)));
-        button.setFocusPainted(false);
+        button.setFocusPainted(true);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.putClientProperty("JButton.buttonType", "roundRect");
     }
@@ -183,7 +278,7 @@ public final class UiTheme {
         button.setForeground(text());
         button.setBackground(panel());
         button.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        button.setFocusPainted(false);
+        button.setFocusPainted(true);
         button.setContentAreaFilled(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.putClientProperty("JButton.buttonType", "toolBarButton");

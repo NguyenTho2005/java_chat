@@ -161,7 +161,7 @@ public class AddFriendDialog extends JDialog {
         meta.add(username);
         JLabel status = new JLabel(user.isOnline() ? "● Trực tuyến" : "○ Ngoại tuyến");
         status.setFont(UiTheme.FONT_SMALL);
-        status.setForeground(user.isOnline() ? UiTheme.GREEN : UiTheme.muted());
+        status.setForeground(user.isOnline() ? UiTheme.successText() : UiTheme.muted());
         meta.add(status);
         text.add(meta, "growx");
         row.add(text, BorderLayout.CENTER);

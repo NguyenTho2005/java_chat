@@ -135,7 +135,7 @@ public class ProfileDialog extends JDialog {
         this.user.avatarPath = user.avatarPath;
         this.user.avatarData = user.avatarData;
         avatarLabel.setIcon(AvatarUtil.avatar(user, 84));
-        messageLabel.setForeground(UiTheme.GREEN);
+        messageLabel.setForeground(UiTheme.successText());
         messageLabel.setText("Đã cập nhật ảnh đại diện");
         uploadButton.setEnabled(true);
         uploadButton.setText("Đổi ảnh đại diện");
@@ -144,7 +144,7 @@ public class ProfileDialog extends JDialog {
     private void save() {
         String displayName = displayNameField.getText().trim();
         if (displayName.isEmpty()) {
-            messageLabel.setForeground(UiTheme.RED);
+            messageLabel.setForeground(UiTheme.errorText());
             messageLabel.setText("Tên hiển thị không được để trống");
             return;
         }
@@ -165,7 +165,7 @@ public class ProfileDialog extends JDialog {
     }
 
     public void showMessage(String message, boolean success) {
-        messageLabel.setForeground(success ? UiTheme.GREEN : UiTheme.RED);
+        messageLabel.setForeground(success ? UiTheme.successText() : UiTheme.errorText());
         messageLabel.setText(message);
         saveButton.setEnabled(true);
         saveButton.setText("Lưu thay đổi");
@@ -178,7 +178,7 @@ public class ProfileDialog extends JDialog {
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File file = chooser.getSelectedFile();
         if (file.length() > 2L * 1024 * 1024) {
-            messageLabel.setForeground(UiTheme.RED);
+            messageLabel.setForeground(UiTheme.errorText());
             messageLabel.setText("Ảnh đại diện tối đa 2 MB");
             return;
         }
@@ -203,7 +203,7 @@ public class ProfileDialog extends JDialog {
                 SwingUtilities.invokeLater(() -> {
                     uploadButton.setEnabled(true);
                     uploadButton.setText("Đổi ảnh đại diện");
-                    messageLabel.setForeground(UiTheme.RED);
+                    messageLabel.setForeground(UiTheme.errorText());
                     messageLabel.setText(message);
                 });
             }

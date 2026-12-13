@@ -42,6 +42,10 @@ public class RoundedPanel extends JPanel {
         return fill;
     }
 
+    public Color getBorderColor() {
+        return borderColor;
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
